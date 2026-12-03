@@ -1,3 +1,9 @@
+ollama (0.40.20~rc2) unstable; urgency=medium
+
+  * New upstream release
+
+ -- lingfish <lingfish@users.noreply.github.com>  Thu, 03 Dec 2026 17:58:13 +0000
+
 ollama (0.40.20~rc1) unstable; urgency=medium
 
   * New upstream release
