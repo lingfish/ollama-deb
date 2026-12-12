@@ -6,23 +6,32 @@ set -euo pipefail
 OUTPUT="CONTENTS.md"
 RELEASE_NAME="${VERSION_REF:-unknown}"
 
-env
-
 # Header
 {
-  echo "# Package information"
-  echo "This is release ${RELEASE_NAME}."
+  echo "# ollama ${RELEASE_NAME}"
   echo
-  echo "## deb info"
+  echo "## Upstream release notes"
 } > "$OUTPUT"
+
+# Upstream release notes
+gh release view "${RELEASE_NAME}" --repo https://github.com/ollama/ollama --json body --jq .body >> "$OUTPUT" \
+  || echo "_Upstream release notes unavailable._" >> "$OUTPUT"
+
+{
+  echo
+  echo "## Package information"
+} >> "$OUTPUT"
 
 # Per-package dpkg -I info
 for f in *.deb; do
   {
-    echo "### $f"
+    echo "<details><summary>$f</summary>"
+    echo
     echo '```'
     dpkg -I "$f"
     echo '```'
+    echo
+    echo "</details>"
   } >> "$OUTPUT"
 done
 
@@ -37,7 +46,3 @@ done
 #    echo '```'
 #  } >> "$OUTPUT"
 #done
-
-# upstream release notes
-echo "# Upstream release notes" >> "$OUTPUT"
-gh release view ${RELEASE_NAME} --repo https://github.com/ollama/ollama --json body --jq .body >> "$OUTPUT"
