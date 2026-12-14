@@ -37,6 +37,16 @@ const template = `<!DOCTYPE html>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ title }}</title>
+    <meta name="description" content="{{ description }}">
+    <link rel="canonical" href="{{ url }}">
+    <meta name="google-site-verification" content="{{ google_site_verification }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="ollama-deb">
+    <meta property="og:title" content="{{ title }}">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:url" content="{{ url }}">
+    <meta name="twitter:card" content="summary">
+    <script type="application/ld+json">{{ jsonld }}</script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
@@ -246,8 +256,8 @@ const template = `<!DOCTYPE html>
 <body>
     <div class="container">
         <header>
-            <h1>ollama</h1>
-            <p>{{ description }}</p>
+            <h1>{{ heading }}</h1>
+            <p>{{ subtitle }}</p>
         </header>
 
         <main class="content">
@@ -255,7 +265,7 @@ const template = `<!DOCTYPE html>
         </main>
 
         <footer>
-            <p>Unofficial Debian package repository</p>
+            <p>Unofficial ollama packages for Debian &middot; <a href="https://github.com/lingfish/ollama-deb">Source on GitHub</a> &middot; <a href="https://github.com/lingfish/ollama-deb/issues">Report an issue</a></p>
         </footer>
     </div>
 
@@ -316,20 +326,85 @@ const outputPath = path.join(__dirname, "_site", "index.html");
 const markdownContent = fs.readFileSync(inputPath, "utf-8");
 const { frontmatter, content: markdown } = processMarkdown(markdownContent);
 
+function slugify(text) {
+  return text
+    .toLowerCase()
+    .trim()
+    .replace(/[^\w\- ]+/g, "")
+    .replace(/\s+/g, "-");
+}
+
 const renderer = {
   code(token) {
     return highlightCode(token);
+  },
+  // Give headings GitHub-style ids so links like #vulkan-support work.
+  heading({ tokens, depth, text }) {
+    return `<h${depth} id="${slugify(text)}">${this.parser.parseInline(tokens)}</h${depth}>\n`;
   }
 };
 
 markedInstance.use({ renderer });
 
-const htmlContent = markedInstance.parse(markdown);
-const output = template
-  .replace("{{ title }}", frontmatter.title || "Documentation")
-  .replace("{{ description }}", frontmatter.description || "")
-  .replace("{{ content }}", htmlContent);
+function escapeHtml(text) {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+const title = frontmatter.title || "Documentation";
+const description = frontmatter.description || "";
+const url = frontmatter.url || "";
+
+// Structured data so search engines understand what the page is about.
+// "<" is escaped so the JSON can never close the surrounding <script> tag.
+const jsonld = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: frontmatter.heading || title,
+  description,
+  url,
+  applicationCategory: "DeveloperApplication",
+  operatingSystem: "Debian",
+  license: "https://www.apache.org/licenses/LICENSE-2.0",
+  sameAs: ["https://github.com/lingfish/ollama-deb"],
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+}).replace(/</g, "\\u003c");
+
+const values = {
+  title: escapeHtml(title),
+  description: escapeHtml(description),
+  url: escapeHtml(url),
+  google_site_verification: escapeHtml(frontmatter.google_site_verification || ""),
+  heading: escapeHtml(frontmatter.heading || title),
+  subtitle: escapeHtml(frontmatter.subtitle || description),
+  jsonld,
+  content: markedInstance.parse(markdown),
+};
+
+// A replacer function avoids "$" sequences in the content being treated as
+// replacement patterns.
+const output = template.replace(/\{\{ (\w+) \}\}/g, (match, key) =>
+  key in values ? values[key] : match
+);
 
 fs.writeFileSync(outputPath, output, "utf-8");
 
 console.log(`Built ${outputPath}`);
+
+if (url) {
+  const sitemapPath = path.join(outputDir, "sitemap.xml");
+  const lastmod = new Date().toISOString().slice(0, 10);
+  const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>${escapeHtml(url)}</loc>
+    <lastmod>${lastmod}</lastmod>
+  </url>
+</urlset>
+`;
+  fs.writeFileSync(sitemapPath, sitemap, "utf-8");
+  console.log(`Built ${sitemapPath}`);
+}

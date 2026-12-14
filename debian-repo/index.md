@@ -1,7 +1,32 @@
 ---
-title: ollama Debian Package Repository
-description: Unofficial Debian package repository documentation
+title: Install ollama on Debian with apt (.deb packages)
+description: Unofficial APT repository of ollama .deb packages for Debian and Debian-based distributions. Install with apt and get a systemd service, a dedicated system user, and optional NVIDIA CUDA, AMD ROCm and Vulkan GPU support.
+heading: ollama for Debian
+subtitle: Unofficial APT repository of ollama .deb packages
+url: https://lingfish.github.io/ollama-deb/
+google_site_verification: 5AnCS6r6wSTWBIdwq-EGIfGpmGUfgHx2huAlwVI_9Zw
 ---
+
+This is an unofficial APT repository that provides [ollama](https://ollama.com) as native `.deb` packages for
+Debian and Debian-based distributions, on `amd64` and `arm64`. Packages are built automatically from
+every upstream ollama release, so you can `apt install ollama` and keep it updated with the rest of your system.
+
+## Why use these packages instead of the install script?
+
+The official `curl | sh` install script works, but it leaves files that `apt` doesn't know about. These packages
+give you:
+
+- **Upgrades with `apt upgrade`**, alongside the rest of your system, and clean removal with `apt remove` or `apt purge`
+- **A service that is installed, enabled and started for you** (`systemd`, or `init.d` on sysvinit/OpenRC), running as
+  a dedicated `ollama` system user
+- **GPU backends as optional packages**: NVIDIA CUDA (`libollama-nvidia`) and AMD ROCm (`libollama-amd`). CPU and
+  Vulkan support are included by default
+- **Release candidates** from a separate `rc` suite, if you want to test upcoming versions
+- **Easy setup with [extrepo](#using-extrepo)**, or a few manual commands
+
+Source, packaging and issues are on [GitHub](https://github.com/lingfish/ollama-deb).
+
+## Notes for existing users
 
 > [!NOTE]
 > The repo URL has moved from `ollama-repo.jason-9eb.workers.dev` to `packages.lingfish.net`.
