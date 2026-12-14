@@ -408,3 +408,11 @@ if (url) {
   fs.writeFileSync(sitemapPath, sitemap, "utf-8");
   console.log(`Built ${sitemapPath}`);
 }
+
+// IndexNow (Bing, Yandex, etc.) proves ownership with a key file served
+// alongside the URLs being submitted.
+if (/^[A-Za-z0-9-]{8,128}$/.test(frontmatter.indexnow_key || "")) {
+  const keyPath = path.join(outputDir, `${frontmatter.indexnow_key}.txt`);
+  fs.writeFileSync(keyPath, frontmatter.indexnow_key, "utf-8");
+  console.log(`Built ${keyPath}`);
+}

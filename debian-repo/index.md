@@ -5,6 +5,7 @@ heading: ollama for Debian
 subtitle: Unofficial APT repository of ollama .deb packages
 url: https://lingfish.github.io/ollama-deb/
 google_site_verification: 5AnCS6r6wSTWBIdwq-EGIfGpmGUfgHx2huAlwVI_9Zw
+indexnow_key: 4cca58a2f66cff103b91028a208256d0
 ---
 
 This is an unofficial APT repository that provides [ollama](https://ollama.com) as native `.deb` packages for
