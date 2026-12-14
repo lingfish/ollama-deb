@@ -63,49 +63,45 @@ This can be done manually, or you can use [extrepo](https://manpages.debian.org/
 
 ### Using extrepo
 
-> [!NOTE]
-> For Trisquel or other free-software-only systems, use `main` component instead of `non-free`.
+The repository has two components, and extrepo picks them based on the license policies enabled in
+`/etc/extrepo/config.yaml`:
 
-Make sure you have extrepo installed, and then enable the appropriate component in `/etc/extrepo/config.yaml`:
+| Component  | extrepo policy | Packages                                                                     |
+|------------|----------------|------------------------------------------------------------------------------|
+| `main`     | `main`         | `ollama`, `libollama-common` (CPU and Vulkan only, libre binaries)           |
+| `non-free` | `non-free`     | everything in `main`, plus `libollama-nvidia` (CUDA) and `libollama-amd` (ROCm) |
+
+Most users want the GPU backends, so enable the `non-free` policy by uncommenting it in `/etc/extrepo/config.yaml`:
 
 ```yaml
 enabled_policies:
 - main
 # - contrib
-# - non-free
-- main
+- non-free
 ```
 
 This is a quick `sed` if you want:
 
-```console
-root@host:/# sed -ie 's/^# - non-free$/- non-free/g' /etc/extrepo/config.yaml
-sed -ie 's/^# - main$/main/g' /etc/extrepo/config.yaml
+```bash
+sudo sed -i 's/^# - non-free$/- non-free/' /etc/extrepo/config.yaml
 ```
 
-Once done, you can use `search`, or just proceed with `enable`:
+> [!NOTE]
+> On Trisquel or other free-software-only systems, leave the default config (only `main` enabled). You'll get the
+> `main` component, with no proprietary GPU libraries.
 
-```console
-root@host:/# extrepo search ollama
-Found ollama:
----
-contact: https://github.com/lingfish/ollama-deb/issues
-description: |
-  Ollama - Large Language Model server. Get up and running with
-  Llama 3.2, Mistral, Gemma 2, and other large language models.
-gpg-key-checksum:
-  sha256: 5f7dfe78c12d73beab6afccaca230e73b542067cb6d64f593b9d64e3ebe531d4
-gpg-key-file: ollama.asc
-policy: non-free
-source:
-  Architectures: amd64 arm64
-  Components: non-free
-  Suites: stable
-  Types: deb
-  URIs: https://packages.lingfish.net/apt
+Then enable the repository and update your package lists:
+
+```bash
+sudo extrepo enable ollama
+sudo apt update
 ```
 
-Once you've done `enable`, don't forget to `apt update`.  Then proceed to [package installation](#package-installation).
+If you had already enabled the repository before changing the policies, run `sudo extrepo update ollama` instead of
+`enable` so the components are recalculated. extrepo may print "note the repository isn't enabled" when you do this;
+that message is harmless and the repository stays enabled.
+
+Then proceed to [package installation](#package-installation).
 
 ### Manual repo setup
 
@@ -116,6 +112,10 @@ curl https://raw.githubusercontent.com/lingfish/ollama-deb/refs/heads/main/repos
 ```
 
 #### Add repository
+
+The examples below use the `non-free` component, which contains every package. On Trisquel or other
+free-software-only systems, replace `non-free` with `main` to get only the libre packages (see the
+[component table](#using-extrepo) above).
 
 Click to expand which format you need:
 
@@ -132,7 +132,7 @@ echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/ollama-
 <summary>New deb822 file format</summary>
 
 ```bash
-cat <<EOF > /etc/apt/sources.list.d/ollama.sources
+cat <<EOF | sudo tee /etc/apt/sources.list.d/ollama.sources
 Types: deb
 URIs: https://packages.lingfish.net/apt/
 Suites: stable
@@ -185,7 +185,15 @@ Install the appropriate driver package for your hardware. Ollama will automatica
 
 ## Release candidates
 
-To receive release candidate (RC) versions, use the `rc` suite instead of `stable`:
+To receive release candidate (RC) versions, enable the `ollama-rc` repository with extrepo (the same policies
+apply as above):
+
+```bash
+sudo extrepo enable ollama-rc
+sudo apt update
+```
+
+Or, for a manual setup, use the `rc` suite instead of `stable`:
 
 <details>
 <summary>Pre deb822 file format</summary>
@@ -200,7 +208,7 @@ echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/ollama-
 <summary>New deb822 file format</summary>
 
 ```bash
-cat <<EOF > /etc/apt/sources.list.d/ollama-rc.sources
+cat <<EOF | sudo tee /etc/apt/sources.list.d/ollama-rc.sources
 Types: deb
 URIs: https://packages.lingfish.net/apt/
 Suites: rc

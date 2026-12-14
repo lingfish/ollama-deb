@@ -10,9 +10,11 @@ workflow from every upstream ollama release tag, for `amd64` and `arm64`.
 
 ## Quick start
 
-With [extrepo](https://lingfish.github.io/ollama-deb/#using-extrepo) (after enabling the `non-free` policy):
+With [extrepo](https://lingfish.github.io/ollama-deb/#using-extrepo). Enabling the `non-free` policy adds the NVIDIA
+and AMD GPU packages; leave it off on free-software-only systems:
 
 ```bash
+sudo sed -i 's/^# - non-free$/- non-free/' /etc/extrepo/config.yaml
 sudo extrepo enable ollama
 sudo apt update
 sudo apt install ollama
