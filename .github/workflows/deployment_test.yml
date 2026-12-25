@@ -2,6 +2,8 @@ name: Deployment test
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * 1'
 
 jobs:
   deploy:
@@ -118,3 +120,42 @@ jobs:
           cat /etc/extrepo/config.yaml || true
           echo "=== /var/lib/ollama ==="
           ls -laR /var/lib/ollama || true
+
+  # Debian 12's apt parses armored keys more strictly than Debian 13's, so use
+  # the key exactly as extrepo ships it. Don't dearmor or repair it here (#33).
+  extrepo-debian12:
+    runs-on: ubuntu-24.04
+    container: debian:bookworm
+    name: "Install via extrepo (Debian 12)"
+    env:
+      DEBIAN_FRONTEND: noninteractive
+
+    steps:
+      - name: Install extrepo
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates extrepo
+          sed -i 's/^# - non-free$/- non-free/' /etc/extrepo/config.yaml
+
+      - name: Enable ollama via extrepo
+        run: extrepo enable ollama
+
+      - name: Update package lists
+        run: apt-get update
+
+      - name: Install ollama
+        run: apt-get install -y --no-install-recommends ollama
+
+      - name: Verify package installed
+        run: |
+          dpkg -l ollama | grep -q '^ii' || { echo "Package not in ii state"; exit 1; }
+          ollama --version
+          id ollama
+          test -f /usr/bin/ollama
+          test -d /usr/lib/ollama
+
+      - name: Diagnostics on failure
+        if: failure()
+        run: |
+          cat /etc/apt/sources.list.d/extrepo_ollama.sources || true
+          head -3 /var/lib/extrepo/keys/ollama.asc || true
